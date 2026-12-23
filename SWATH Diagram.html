@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Federated deepfake detection: architecture diagrams v2 (editable)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #fff;
+      --fg: #1f2328;
+      --mut: #6b7280;
+      --card: #f1f3f6;
+      --line: #b9c0c9;
+      color-scheme: light
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --bg: #16181d;
+        --fg: #e6e8eb;
+        --mut: #9aa1ab;
+        --card: #252932;
+        --line: #4a505a;
+        color-scheme: dark
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 14px
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 4px
+    }
+
+    p.h {
+      margin: 0 0 10px;
+      color: var(--mut);
+      font-size: 13px
+    }
+
+    button {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      margin: 0 6px 6px 0
+    }
+
+    button.on {
+      background: #378ADD;
+      border-color: #378ADD;
+      color: #fff
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: none
+    }
+
+    .t {
+      fill: var(--fg);
+      font: 500 13px system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    .b {
+      font-weight: 700
+    }
+
+    .m {
+      fill: var(--mut);
+      font: 11px system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    .bx {
+      fill: var(--card);
+      stroke: var(--line);
+      stroke-width: 1.2
+    }
+
+    .ed {
+      cursor: text
+    }
+
+    .ed:hover {
+      text-decoration: underline dotted
+    }
+
+    #cap {
+      min-height: 46px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      font-size: 15px
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--mut)
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Federated deepfake detection: architecture diagrams</h1>    
+    <div id="tabs"></div>
+    <div id="v"></div>
+    <div id="cap"></div>
+    <div style="margin-top:8px; display: none;"><button id="rp">Replay</button><button id="dl">Download SVG (current
+        tab)</button><label><input type="checkbox" id="au"> Auto-play next tab</label></div>
+  </main>
+  <script>
+    /* ===== DATA: edit names, numbers, colors ===== */
+    const DATA = {
+      ds: ['FakeAVCeleb', 'LAV-DF', 'PolyGlotFake'], col: ['#378ADD', '#EF9F27', '#D4537E', '#1D9E75'], clips: 500,
+      bars: [['Proposed', 87.5], ['Isolated', 82.5], ['MIFA', 79.0], ['FedAvg', 76.5], ['FedNova', 73.0], ['FedAsync', 70.5], ['FedBuff', 69.5]]
+    };
+    /* ===== engine ===== */
+    const NS = 'http://www.w3.org/2000/svg', K = {fs: '#378ADD', wl: '#EF9F27', rt: '#D4537E', ok: '#1D9E75', bad: '#D85A30', pp: '#7F77DD'};
+    const C = document.getElementById('cap'); let P, ID = 0, T = [], cur = 0;
+    const E = (t, a = {}) => {const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); P.appendChild(e); return e};
+    const G = f => {const g = document.createElementNS(NS, 'g'); P.appendChild(g); const o = P; P = g; f(); P = o; return g};
+    const R = (x, y, w, h, c, rx = 8) => E('rect', c ? {x, y, width: w, height: h, rx, fill: c, 'fill-opacity': .2, stroke: c, 'stroke-width': 1.5} : {x, y, width: w, height: h, rx, class: 'bx'});
+    const X = (x, y, s, c = 't', a = 'middle') => {const e = E('text', {x, y, class: c, 'text-anchor': a}); e.textContent = s; return e};
+    const ED = (x, y, s, c, a) => X(x, y, s, 'ed ' + c, a);
+    const bx = (x, y, w, h, a, subs = [], c = null) => {let r; G(() => {r = R(x, y, w, h, c); const ln = [a, ...subs], y0 = y + h / 2 - (ln.length - 1) * 7.5 + 4; ln.forEach((s, k) => ED(x + w / 2, y0 + k * 15, s, k ? 'm' : 't b'))}); return r};
+    const ar = (x1, y1, x2, y2, d) => E('line', {x1, y1, x2, y2, stroke: 'var(--line)', 'stroke-width': 2, 'marker-end': `url(#a${ID})`, ...(d ? {'stroke-dasharray': '5 4'} : {})});
+    const A = (e, kf, t = 0, d = 500, o = {}) => e.animate(kf, {delay: t, duration: d, fill: 'both', easing: 'ease-in-out', ...o});
+    const flash = (e, t, d) => A(e, [{opacity: 0}, {opacity: 1, offset: .1}, {opacity: 1, offset: .9}, {opacity: 0}], t, d);
+    const mv = (e, a, b, t, d = 900) => A(e, [{transform: `translate(${a[0]}px,${a[1]}px)`, opacity: 0}, {opacity: 1, offset: .12}, {opacity: 1, offset: .88}, {transform: `translate(${b[0]}px,${b[1]}px)`, opacity: 0}], t, d);
+    const pk = (s, c, q) => {const g = G(() => {q ? E('rect', {x: -9, y: -9, width: 18, height: 18, rx: 3, fill: c}) : E('circle', {r: 8, fill: c}); s && X(0, -14, s, 'm')}); g.setAttribute('class', 'pk'); return g};
+    const path = (p, t, d, gap, mk) => {for (let i = 0; i < p.length - 1; i++)mv(mk(), p[i], p[i + 1], t + i * gap, d)};
+    const clr = rs => rs.forEach(r => r.getAnimations().forEach(a => a.cancel()));
+    const glow = (r, t, d, o) => A(r, [{fillOpacity: .2}, {fillOpacity: .8, offset: .2}, {fillOpacity: .8, offset: .8}, {fillOpacity: .2}], t, d, o);
+
+    /* ---- 1 node model ---- */
+    function s0() {
+      ED(500, 26, 'One node: the detector (same model on every node)', 't b');
+      ED(20, 52, 'START: one clip = video frames + audio', 'm', 'start'); ED(980, 52, 'END: real or fake', 'm', 'end');
+      ED(265, 68, 'Video encoder · R(2+1)D-18 · Kinetics-400', 'm'); ED(265, 303, 'Audio encoder · wav2vec2-base · LibriSpeech-960h', 'm');
+      const g = [];
+      bx(20, 80, 110, 70, 'Video clip', ['8 frames', '96×96']); bx(160, 80, 100, 70, 'Frozen', ['stem', 'layer1–2']); g.push(bx(260, 80, 110, 70, 'Trainable', ['layer3–4'], K.fs), bx(405, 90, 100, 50, 'Linear', ['512→256'], K.fs));
+      bx(20, 315, 110, 70, 'Audio', ['4 s', '16 kHz']); bx(160, 315, 100, 70, 'Frozen', ['CNN', 'layers 1–8']); g.push(bx(260, 315, 110, 70, 'Trainable', ['layers 9–12'], K.wl), bx(405, 325, 100, 50, 'Linear', ['768→256'], K.wl));
+      bx(560, 190, 130, 120, 'Fuse', ['[v, a, v⊙a]', 'concat = 768-d', '(no weights)']); g.push(bx(730, 200, 120, 100, 'Classifier', ['768→256→2', 'GELU, dropout'], K.pp));
+      bx(885, 200, 100, 100, 'Real / Fake', ['label']);
+      [[130, 115, 160, 115], [370, 115, 405, 115], [505, 115, 560, 225], [130, 350, 160, 350], [370, 350, 405, 350], [505, 350, 560, 285], [690, 250, 730, 250], [850, 250, 885, 250]].forEach(l => ar(...l));
+      ED(500, 440, 'Colored blocks = trainable weights x_i → the ONLY weights shared with other nodes', 't b');
+      ED(500, 462, 'Grey blocks = frozen pretrained weights, identical on every node, never sent', 'm');
+      ED(500, 484, 'Training: cross-entropy · AdamW · head lr 5e-4, backbone lr 1e-4 · batch 8 · 8 local steps between shares', 'm');
+      return {
+        ms: 16000, caps: [[0, 'Input: one clip. Video = 8 frames at 96×96. Audio = 4 s at 16 kHz.'], [2300, 'Video goes through R(2+1)D-18, audio through wav2vec2. Grey layers are frozen, colored top layers are trainable. Each branch ends as a 256-d vector.'], [5600, 'Fuse: join video, audio and their product (768-d) → small classifier → real or fake.'], [8800, 'Output: probability of fake (example value).'], [11500, 'Training: the loss updates ONLY the colored blocks. Those weights (x_i) are what the node shares.']],
+        play() {
+          clr(g);
+          [[K.fs, 'video', [[75, 115], [210, 115], [315, 115], [455, 115], [560, 225]]], [K.wl, 'audio', [[75, 350], [210, 350], [315, 350], [455, 350], [560, 285]]]].forEach(([c, n, p]) => path(p, 1000, 1000, 1300, () => pk(n, c)));
+          mv(pk('fused', K.pp), [625, 250], [790, 250], 6400, 1200); mv(pk('logits', K.pp), [790, 250], [935, 250], 7800, 1000);
+          flash(X(890, 322, 'example: p(fake) = 0.93 → FAKE', 'm'), 8800, 4500);
+          g.forEach(r => glow(r, 11500, 2600)); flash(X(500, 410, 'loss → gradients update ONLY the colored blocks', 't b'), 11500, 3800)
+        }
+      }
+    }
+
+    /* ---- 2 data pipeline ---- */
+    function s1() {
+      ED(500, 24, 'START: choose one dataset per run; repeat separately for all three', 't b');
+      DATA.ds.forEach((n, i) => {
+        const x = 20 + i * 320, cx = x + 140;
+        bx(x, 40, 280, 60, n, ['real + fake clips'], DATA.col[i]);
+        bx(x, 120, 280, 90, 'Preprocess', ['8 frames · 96×96', 'audio 16 kHz · 10.24 s', 'label real / fake']);
+        ar(cx, 100, cx, 120);
+      });
+      bx(30, 238, 940, 58, 'Select ONE dataset', ['one run at a time · no cross-dataset mixing']);
+      [160, 480, 800].forEach(x => ar(x, 210, x, 238));
+      bx(30, 330, 600, 65, 'Train split', ['selected dataset · partitioned into private node shares']);
+      bx(680, 330, 290, 65, 'Held-out test set', ['same dataset · stratified', 'shared across nodes, never trained on'], K.ok);
+      ar(500, 296, 330, 330); ar(500, 296, 825, 330);
+      DATA.col.forEach((c, i) => {const x = 30 + i * 240; bx(x, 470, 200, 80, 'Node ' + (i + 1), [DATA.clips + ' clips', 'private, never leaves'], c); ar(330, 395, x + 100, 470)});
+      ED(500, 592, 'END: one dataset-specific train/test run, distributed across four private node splits', 't b');
+      let run = 0;
+      return {
+        ms: 16500, caps: [[0, 'Each run selects one dataset: FakeAVCeleb, LAV-DF, or PolyGlotFake. The three runs stay separate.'], [800, 'Preprocess only the selected dataset: sample 8 frames, resize 96×96, resample audio to 16 kHz (10.24 s), and attach real/fake labels.'], [3500, 'There is no mixed pool. Choose one preprocessed dataset for this run.'], [5900, 'Split that dataset into private training shares and a held-out test set.'], [8500, 'Distribute the train split across four nodes; each node keeps its clips private.'], [12000, 'Use the same held-out test split for all nodes in this run, then repeat with another dataset.']],
+        play() {
+          const selected = run++ % DATA.ds.length, x = 160 + selected * 320, color = DATA.col[selected];
+          mv(pk(DATA.ds[selected], color), [x, 100], [x, 165], 500, 1200);
+          mv(pk(DATA.ds[selected], color), [x, 210], [x, 267], 3500, 1200);
+          mv(pk('train', K.pp), [500, 267], [330, 362], 5900, 1400);
+          mv(pk('test', K.ok), [500, 267], [825, 362], 5900, 1400);
+          DATA.col.forEach((c, i) => {
+            const x = 130 + i * 240;
+            mv(pk('', c), [330, 395], [x, 470], 8500 + i * 300, 1500);
+            flash(X(x, 570, 'ready ✓', 'm'), 12000, 3500)
+          });
+        }
+      }
+    }
+
+    /* ---- 3 federated training ---- */
+    function s2() {
+      const CP = [[30, 50], [670, 50], [30, 330], [670, 330]], ND = [['Node 1 · 7× speed', 7, '1.114'], ['Node 2 · 1× speed', 2, '0.671'], ['Node 3 · 1× speed', 3, '0.587'], ['Node 4 · 1× speed', 1, '0.575']], bars = [], SR = [], SC = ['#378ADD', '#D4537E', '#7F77DD', '#1D9E75', '#EF9F27'];
+      const initialVersions = ND.map(n => n[1]), knownVersions = ND.map(() => ND.map(n => n[1]));
+      const versionTables = [], modelBoxes = [], modelVersions = [];
+      ED(500, 26, 'START: every node loads the SAME pretrained weights', 't b');
+      [[330, 145, 670, 145], [820, 240, 820, 330], [670, 425, 330, 425], [180, 330, 180, 240]].forEach(l => E('line', {x1: l[0], y1: l[1], x2: l[2], y2: l[3], stroke: 'var(--line)', 'stroke-width': 3}));
+      CP.forEach(([x, y], i) => {
+        R(x, y, 300, 190, null, 12); ED(x + 10, y + 22, ND[i][0], 't b', 'start');
+        bx(x + 10, y + 35, 80, 60, 'Data', ['private data'], DATA.col[i]); bx(x + 105, y + 35, 100, 60, 'Train', ['local update'], K.pp);
+        modelBoxes[i] = bx(x + 220, y + 35, 70, 60, 'x_i', ['v' + initialVersions[i]], K.fs);
+        modelVersions[i] = modelBoxes[i].parentNode.querySelector('text.m');
+        ar(x + 90, y + 65, x + 105, y + 65); ar(x + 205, y + 65, x + 220, y + 65);
+        ED(x + 10, y + 108, 'Δx local update', 'm', 'start'); R(x + 10, y + 114, 140, 16, null, 4);
+        const f = E('rect', {x: x + 10, y: y + 114, width: 140, height: 16, rx: 4, fill: '#EF9F27', 'fill-opacity': .7}); f.style.transformBox = 'fill-box'; f.style.transformOrigin = 'left'; bars[i] = f;
+        R(x + 160, y + 105, 130, 44, null, 6); ED(x + 225, y + 121, 'Table: versions N1…N4', 'm');
+        versionTables[i] = ED(x + 225, y + 139, knownVersions[i].join(' · '), 't b');
+        ED(x + 10, y + 168, `k = ${ND[i][1]} · τ = 8 · train loss ${ND[i][2]}`, 'm', 'start')
+      });
+      ED(500, 100, 'No central server', 't b'); ED(500, 120, 'only trainable weights x_i travel', 'm');
+      ['① Train locally (Until improvement)', '② Share: announce (id, k)', '③ Pull: fetch weights x_i', '④ Merge: replace / fix / retrain', '⑤ Repeat until nodes agree'].forEach((s, i) => SR[i] = bx(370, 160 + i * 50, 260, 42, s, [], SC[i]));
+      ED(500, 562, 'END: after many rounds all nodes hold almost the same strong model', 't b'); ED(500, 584, '(consensus distance Γ 4.32 → 0.122 on FakeAVCeleb)', 'm');
+      return {
+        ms: 24500, caps: [[0, '① START: every node has the same pretrained weights and private data. Node 1 trains 7× faster, so it shares more often.'], [6000, '② Node 3 updates its weights, advances version 3 → 4, and announces (id, k) to its neighbours.'], [9000, '③ Neighbours record Node 3 version 4 in their tables; each node keeps its own x_i version.'], [13500, '④ Node 2 receives the forwarded announcement once and updates its table; the duplicate is dropped.'], [19500, '⑤ Only the version tables change on receipt. Each node’s x_i remains its own version.']],
+        play() {
+          clr(bars); clr(SR); clr(modelBoxes);
+          knownVersions.forEach((row, i) => {
+            row.splice(0, row.length, ...initialVersions);
+            versionTables[i].textContent = row.join(' · ');
+            modelVersions[i].textContent = 'v' + initialVersions[i];
+          });
+          [[0, 5600], [6000, 3000], [9000, 4400], [13500, 5800], [19500, 3000]].forEach(([t, d], i) => glow(SR[i], t, d));
+          CP.forEach(([x, y], i) => {
+            mv(pk('', DATA.col[i]), [x + 50, y + 65], [x + 155, y + 65], 400, 1200); mv(pk('', K.pp), [x + 155, y + 65], [x + 255, y + 65], 1800, 1200);
+            bars[i].animate([{transform: 'scaleX(.05)'}, {transform: 'scaleX(1)'}], {duration: i ? 5000 : 1700, iterations: i ? 1 : 3, delay: 400, fill: 'both'})
+          });
+          const setNode3Version = () => {
+            knownVersions[2][2] = 4; versionTables[2].textContent = knownVersions[2].join(' · '); modelVersions[2].textContent = 'v4'
+          };
+          const noteNode3Version = i => {knownVersions[i][2] = 4; versionTables[i].textContent = knownVersions[i].join(' · ')};
+          T.push(setTimeout(setNode3Version, 6000));
+          T.push(setTimeout(() => noteNode3Version(0), 8000));
+          T.push(setTimeout(() => noteNode3Version(3), 8300));
+          T.push(setTimeout(() => {noteNode3Version(1)}, 15100));
+          glow(modelBoxes[2], 6000, 2600);
+          const ring = E('rect', {x: 30, y: 330, width: 300, height: 190, rx: 12, fill: 'none', stroke: K.rt, 'stroke-width': 3}); ring.style.opacity = 0; ring.style.transformBox = 'fill-box'; ring.style.transformOrigin = 'center';
+          ring.animate([{opacity: .9, transform: 'scale(1)'}, {opacity: 0, transform: 'scale(1.05)'}], {delay: 6000, duration: 1400, iterations: 2});
+          const bd = (i, s, t, d) => flash(X(CP[i][0] + 225, CP[i][1] + 182, s, 'm'), t, d);
+          bd(2, 'k: 3 → 4, announce', 6000, 2800);
+          mv(pk('(3,4)', K.fs), [180, 330], [180, 240], 6400, 1600); mv(pk('(3,4)', K.fs), [330, 425], [670, 425], 6400, 1900);
+          mv(pk('pull', '#888', 1), [180, 240], [180, 330], 9200, 1200); mv(pk('pull', '#888', 1), [670, 425], [330, 425], 9200, 1200);
+          mv(pk('weights', K.pp, 1), [180, 330], [180, 240], 10600, 1800); mv(pk('weights', K.pp, 1), [330, 425], [670, 425], 10600, 1800);
+          bd(0, 'N3: v3 → v4 ✓', 12600, 1800); bd(3, 'N3: v3 → v4 ✓', 12600, 1800);
+          mv(pk('(3,4)', K.fs), [330, 145], [670, 145], 13500, 1600); mv(pk('(3,4)', K.fs), [820, 330], [820, 240], 13500, 1600);
+          flash(X(832, 288, '✗ 2nd copy dropped', 'm', 'start'), 15200, 2200);
+          mv(pk('pull', '#888', 1), [670, 145], [330, 145], 15200, 1200); mv(pk('weights', K.pp, 1), [330, 145], [670, 145], 16600, 1800);
+          bd(1, 'merge → see tab 4', 18400, 2600);
+          flash(X(500, 450, 'next round starts', 't b'), 19800, 2800)
+        }
+      }
+    }
+
+    /* ---- 4 merge dry run ---- */
+    function s3() {
+      const BY = [130, 250, 370], BC = ['#1D9E75', '#EF9F27', '#D85A30'], BRs = [];
+      ED(500, 24, 'Merge at the receiving node (toy numbers: x and Δx shown as single numbers)', 't b');
+      R(20, 60, 330, 330, null, 12); ED(185, 86, 'Node 2 state', 't b'); ED(215, 112, 'START (before)', 'm'); ED(305, 112, 'END (after)', 'm');
+      [['x (base weights)', 150, '1.000'], ['Δx (local update)', 200, '+0.200'], ['model = x + Δx', 250, '1.200']].forEach(([a, y, v]) => {ED(35, y, a, 't', 'start'); ED(215, y, v, 't b')});
+      ED(35, 305, 'τ = 8 local steps since last merge', 'm', 'start'); ED(35, 330, 'w_old = 1.000 (Node 3, version 3)', 'm', 'start'); ED(35, 355, 'δ uses ‖w_new − w_old‖ / ‖w_old‖', 'm', 'start');
+      E('polygon', {points: '470,160 540,200 470,240 400,200', class: 'bx'}); ED(470, 205, 'ρ = δ·τ', 't b'); ar(350, 200, 400, 200);
+      [['ρ ≤ 5e-3 · REPLACE', 'x ← w_new, keep Δx', 'cheapest: nothing recomputed'], ['ρ ≤ 5e-2 · HESSIAN-VECTOR FIX', 'x ← w_new, Δx ← Δx − η·τ·Hv', '2 extra gradients, approximate'], ['ρ > 5e-2 · ROLLBACK + RETRAIN', 'x ← w_new, Δx ← 0, redo τ = 8 steps', 'costliest, no approximation']].forEach((b, i) => {BRs[i] = bx(640, BY[i] - 40, 340, 80, b[0], [b[1], b[2]], BC[i]); ar(540, 200, 640, BY[i])});
+      ED(500, 440, 'δ = ‖w_new − w_old‖ / ‖w_old‖ · ρ = δ × τ · thresholds θ1 = 5e-3, θ2 = 5e-2', 't b');
+      ED(500, 464, 'Hv ≈ (∇ℓ(x+εv) − ∇ℓ(x)) / ε with v = w_new − x · costs 2 gradient computations', 'm');
+      ED(500, 488, 'Why keep x and Δx separate? Replacing x never throws away what the node learned locally (Δx).', 'm');
+      ED(500, 512, 'Dry-run values are made-up toy numbers to show the idea.', 'm');
+      const CS = [['A', '1.0004', .0004, .0032, 'ρ ≤ 5e-3 → REPLACE', '1.0004', '+0.200', '1.2004', 'Δx kept'], ['B', '1.004', .004, .032, '5e-3 < ρ ≤ 5e-2 → HESSIAN FIX', '1.004', '+0.190', '1.194', 'Δx nudged by −0.010'], ['C', '1.020', .02, .16, 'ρ > 5e-2 → ROLLBACK + RETRAIN', '1.020', '+0.150', '1.170', 'Δx rebuilt by 8 new steps']];
+      return {
+        ms: 29500, caps: [[0, 'Case A: tiny change from Node 3 → plain replace. Watch the left box: before → after.'], [9000, 'Case B: medium change → replace x, then correct Δx with the Hessian-vector estimate (small nudge).'], [18000, 'Case C: big change → old Δx no longer valid → drop it, swap x, retrain 8 steps from the new base.']],
+        play() {
+          clr(BRs); const sh = (el, t, d) => flash(el, t, d);
+          CS.forEach((c, n) => {
+            const t0 = 1000 + n * 9000;
+            sh(X(500, 52, `Case ${c[0]}: Node 3 sends w_new = ${c[1]}`, 't b'), t0, 8400);
+            mv(pk('w_new', K.fs, 1), [350, 200], [430, 200], t0 + 500, 1400);
+            sh(X(470, 270, `δ = ${c[2]}`, 'm'), t0 + 2200, 6200); sh(X(470, 288, `ρ = ${c[2]} × 8 = ${c[3]}`, 'm'), t0 + 2200, 6200);
+            sh(X(470, 306, c[4], 't b'), t0 + 3600, 4800);
+            mv(pk('', K.fs, 1), [540, 200], [640, BY[n]], t0 + 4200, 1400); glow(BRs[n], t0 + 5000, 2800);
+            [[150, c[5]], [200, c[6]], [250, c[7]]].forEach(([y, v]) => sh(X(305, y, v, 't b'), t0 + 6000, 2800)); sh(X(185, 378, c[8], 'm'), t0 + 6000, 2800)
+          })
+        }
+      }
+    }
+
+    /* ---- 5 test + results ---- */
+    function s4() {
+      const bars = []; let endR;
+      ED(500, 24, 'After training: score every node on the shared test set', 't b'); ED(20, 48, 'START: trained nodes + test set', 'm', 'start'); ED(980, 48, 'END: final comparison', 'm', 'end');
+      bx(20, 200, 150, 120, 'Shared test set', ['same clips for', 'every node', 'never trained on'], K.ok);
+      DATA.col.forEach((c, i) => {bx(230, 70 + i * 110, 150, 80, 'Node ' + (i + 1), ['trained model x_i', 'predicts real / fake'], c); ar(170, 260, 230, 110 + i * 110); ar(380, 110 + i * 110, 440, 170)});
+      bx(440, 70, 190, 200, 'Metrics per node', ['Accuracy', 'Precision · Recall', 'F1 score', 'AUC', 'Confusion matrix']);
+      bx(440, 310, 190, 100, 'Mean over 4 nodes', ['FakeAVCeleb example:', 'Acc 87.5 · F1 90.5', 'AUC 92.7'], K.pp); ar(535, 270, 535, 310);
+      ED(840, 70, 'Accuracy % · FakeAVCeleb', 't b'); ED(840, 88, 'baselines run separately (same data, same detector)', 'm');
+      DATA.bars.forEach(([n, v], i) => {const y = 104 + i * 40; ED(760, y + 16, n, 'm', 'end'); const b = E('rect', {x: 770, y, width: v * 2, height: 22, rx: 4, fill: i ? '#9aa1ab' : K.ok}); b.style.transformBox = 'fill-box'; b.style.transformOrigin = 'left'; bars[i] = b; ED(770 + v * 2 + 6, y + 16, v.toFixed(1), 'm', 'start')});
+      endR = bx(440, 450, 540, 80, 'END: the final model decides real or fake for any new clip', ['Proposed 87.5% accuracy vs isolated 82.5% vs best baseline (MIFA) 79.0%', 'all nodes end up close to the same model'], K.ok);
+      return {
+        ms: 17500, caps: [[0, 'START: after training, each node has its own model. The shared test set is the same for all.'], [800, 'Test clips go to each node. Each node predicts real or fake.'], [3500, 'Predictions are turned into metrics: accuracy, precision, recall, F1, AUC, confusion matrix.'], [6500, 'Average the metrics over the 4 nodes.'], [8000, 'Compare with isolated training (no sharing) and 5 federated baselines run separately. Higher bar = better.'], [13000, 'END: proposed method gives the best result.']],
+        play() {
+          clr(bars); clr([endR]);
+          DATA.col.forEach((c, i) => {mv(pk('', K.ok), [170, 260], [230, 110 + i * 110], 800 + i * 400, 1300); mv(pk('pred', c), [380, 110 + i * 110], [440, 170], 3500 + i * 400, 1200)});
+          mv(pk('', K.pp), [535, 270], [535, 310], 6500, 1200);
+          bars.forEach((b, i) => b.animate([{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {delay: 8000 + i * 600, duration: 900, fill: 'both'}));
+          glow(endR, 13000, 3000)
+        }
+      }
+    }
+
+    /* ---- 6 fast vs. slow sharing ---- */
+    function s5() {
+      const colors = DATA.col, names = ['Node 1', 'Node 2', 'Node 3', 'Node 4'], rounds = 20, roundMs = 10000, localContribution = .07;
+      const pos = [[[140, 390], [350, 390], [140, 510], [350, 510]], [[650, 390], [860, 390], [650, 510], [860, 510]]];
+      const charts = [[], []], counts = [[], []], state = [[], []], totalWeight = [[], []];
+      ED(500, 22, 'Usual vs proposed · same static send rates, different merge rules', 't b');
+      function link(a, b, radius, width) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
+        E('line', {x1: a[0] + ux * radius, y1: a[1] + uy * radius, x2: b[0] - ux * radius, y2: b[1] - uy * radius, stroke: 'var(--line)', 'stroke-width': width});
+      }
+      link([440, 88], [560, 88], 22, 2); link([440, 168], [560, 168], 22, 2);
+      link([440, 88], [440, 168], 22, 2); link([560, 88], [560, 168], 22, 2);
+      names.forEach((name, i) => {
+        const x = i % 2 ? 560 : 440, y = i < 2 ? 88 : 168;
+        E('circle', {cx: x, cy: y, r: 21, fill: colors[i], 'fill-opacity': .12, stroke: colors[i], 'stroke-width': 2});
+        X(x, y + 4, '' + (i + 1), 't b');
+        X(x, y + (i < 2 ? -30 : 38), i ? '1 update / 10 s' : '7 updates / 10 s', 'm');
+      });
+      X(255, 262, 'Usual approach · weighted running average', 't b');
+      X(745, 262, 'Proposed approach · preserve unique types', 't b');
+      X(255, 282, 'Fast updates dominate; local color grows slowly too', 'm');
+      X(745, 282, 'New types count once; repeats add no weight', 'm');
+      pos.forEach((nodes, side) => {
+        const start = side ? 510 : 20;
+        R(start, 300, 470, 300, null, 12);
+        [[0, 1], [1, 3], [3, 2], [2, 0]].forEach(([a, b]) => {
+          link(nodes[a], nodes[b], 37, 3);
+        });
+        nodes.forEach(([x, y], i) => {
+          const chart = G(() => {});
+          charts[side][i] = chart;
+          E('circle', {cx: x, cy: y, r: 35, fill: 'none', stroke: 'var(--fg)', 'stroke-width': 1.2});
+          const labelY = i < 2 ? y - 68 : y + 55;
+          X(x, labelY, nameLabel(i), 'm');
+          counts[side][i] = X(x, labelY + 15, '', 'm');
+        });
+      });
+      function nameLabel(i) { return names[i]; }
+      function drawPie(group, cx, cy, proportions) {
+        group.innerHTML = '';
+        const entries = proportions.map((v, i) => [i, v]).filter(entry => entry[1] > .0001);
+        if (entries.length === 1) {
+          const circle = document.createElementNS(NS, 'circle');
+          circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 34);
+          circle.setAttribute('fill', colors[entries[0][0]]); group.appendChild(circle); return;
+        }
+        let angle = -Math.PI / 2;
+        entries.forEach(([i, value]) => {
+          const next = angle + value * 2 * Math.PI, r = 34;
+          const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+          const x2 = cx + r * Math.cos(next), y2 = cy + r * Math.sin(next);
+          const pathEl = document.createElementNS(NS, 'path');
+          pathEl.setAttribute('d', `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${value > .5 ? 1 : 0} 1 ${x2} ${y2} Z`);
+          pathEl.setAttribute('fill', colors[i]); pathEl.setAttribute('stroke', 'var(--bg)'); pathEl.setAttribute('stroke-width', '1');
+          group.appendChild(pathEl); angle = next;
+        });
+      }
+      function reset() {
+        for (let side = 0; side < 2; side++) for (let i = 0; i < 4; i++) {
+          state[side][i] = [0, 0, 0, 0]; state[side][i][i] = 1;
+          totalWeight[side][i] = 1;
+          drawPie(charts[side][i], pos[side][i][0], pos[side][i][1], state[side][i]);
+          counts[side][i].textContent = '0 updates';
+        }
+      }
+      function receive(side, to, origin) {
+        const current = state[side][to];
+        if (side === 0) {
+          const previousWeight = totalWeight[side][to];
+          state[side][to] = current.map((v, i) => (v * previousWeight + (i === origin ? 1 : 0)) / (previousWeight + 1));
+          totalWeight[side][to] = previousWeight + 1;
+        }
+        else {
+          const seen = current.map((v, i) => v > .0001 || i === origin);
+          const share = 1 / seen.filter(Boolean).length;
+          state[side][to] = seen.map(v => v ? share : 0);
+        }
+        drawPie(charts[side][to], pos[side][to][0], pos[side][to][1], state[side][to]);
+        const updates = Number(counts[side][to].textContent.split(' ')[0]) + 1;
+        counts[side][to].textContent = `${updates} ${updates === 1 ? 'update' : 'updates'}`;
+      }
+      function trainLocally(node) {
+        const current = state[0][node], previousWeight = totalWeight[0][node];
+        state[0][node] = current.map((v, i) => (v * previousWeight + (i === node ? localContribution : 0)) / (previousWeight + localContribution));
+        totalWeight[0][node] = previousWeight + localContribution;
+        drawPie(charts[0][node], pos[0][node][0], pos[0][node][1], state[0][node]);
+      }
+      return {
+        ms: rounds * roundMs + 2400,
+        caps: [[0, 'The upper network stays fixed: Node 1 sends 7 times per 10 seconds; each other node sends once.'], [2500, 'Each broadcast hops along links to both neighbors, then forwards to the remaining peer. Every peer receives it once.'], [7000, 'Usual approach (left): each update adds one unit; local training adds a small amount of each node’s own color over time.'], [12500, 'Proposed approach (right): each distinct source counts once. Repeating blue changes nothing; a new type shares the weight equally.'], [17500, 'Both sides use the same multi-hop routes and send rates; only the merge rule differs.'], [rounds * roundMs + 1000, `${rounds} 10-second rounds complete; compare the accumulated mixtures.`]],
+        play() {
+          reset();
+          const routes = [[[1], [2, 3]], [[0], [3, 2]], [[0], [3, 1]], [[1], [2, 0]]], transferMs = 1200;
+          function broadcast(origin, start) {
+            [0, 1].forEach(side => {
+              routes[origin].forEach(route => {
+                let from = origin;
+                route.forEach((to, hop) => {
+                  const depart = start + hop * transferMs;
+                  mv(pk('', colors[origin]), pos[side][from], pos[side][to], depart, transferMs);
+                  T.push(setTimeout(() => receive(side, to, origin), depart + transferMs));
+                  from = to;
+                });
+              });
+            });
+          }
+          for (let cycle = 0; cycle < rounds; cycle++) {
+            const base = cycle * roundMs;
+            for (let n = 0; n < 7; n++) broadcast(0, base + n * (roundMs / 7));
+            [1, 2, 3].forEach((node, i) => broadcast(node, base + 3300 + i * 1800));
+          }
+          for (let t = 1000; t <= rounds * roundMs; t += 1000) {
+            for (let node = 0; node < 4; node++) T.push(setTimeout(() => trainLocally(node), t));
+          }
+        }
+      }
+    }
+
+    /* ---- host ---- */
+    const SCN = [['1 Node model', s0], ['2 Data pipeline', s1], ['3 Federated training', s2], ['4 Merge dry run', s3], ['5 Test and results', s4], ['6 Usual vs proposed', s5]], SV = [], OB = [];
+    const tabs = document.getElementById('tabs'), V = document.getElementById('v'), au = document.getElementById('au');
+    function edit(e) {
+      const t = e.target.closest && e.target.closest('text.ed'); if (!t) return;
+      const r = t.getBoundingClientRect(), i = document.createElement('input'); i.value = t.textContent;
+      i.style.cssText = `position:fixed;left:${r.left - 4}px;top:${r.top - 6}px;width:${Math.max(r.width + 40, 100)}px;font:13px system-ui;z-index:9`;
+      document.body.appendChild(i); i.focus(); i.select(); i.onblur = () => {t.textContent = i.value; i.remove()}; i.onkeydown = k => {if (k.key === 'Enter') i.blur()}
+    }
+    SCN.forEach(([n, f], i) => {
+      const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 1000 620'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', n);
+      s.innerHTML = `<defs><marker id="a${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa1ab"/></marker></defs>`;
+      V.appendChild(s); P = s; ID = i; OB[i] = f(); OB[i].L = E('g'); SV[i] = s; s.addEventListener('dblclick', edit);
+      const b = document.createElement('button'); b.textContent = n; b.onclick = () => go(i); tabs.appendChild(b)
+    });
+    function go(i) {
+      cur = i; T.forEach(clearTimeout); T = []; const o = OB[i]; o.L.innerHTML = '';
+      SV.forEach((s, j) => s.style.display = j == i ? 'block' : 'none');[...tabs.children].forEach((b, j) => b.className = j == i ? 'on' : '');
+      o.caps.forEach(([t, s]) => T.push(setTimeout(() => C.textContent = s, t)));
+      P = o.L; o.play(); P = SV[i]; T.push(setTimeout(() => go(au.checked ? (i + 1) % SCN.length : i), o.ms))
+    }
+    document.getElementById('rp').onclick = () => go(cur);
+    document.getElementById('dl').onclick = () => {
+      const c = SV[cur].cloneNode(true); c.querySelectorAll('g').forEach(g => {if (g.parentNode === c && g.querySelectorAll('rect,text').length === 0 || g.querySelector('.pk')) g.remove()});
+      c.querySelectorAll('.pk').forEach(n => n.remove()); c.removeAttribute('style'); c.setAttribute('xmlns', NS); c.setAttribute('width', '1000'); c.setAttribute('height', '620');
+      const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', '1000'); bg.setAttribute('height', '620'); bg.setAttribute('fill', '#ffffff'); c.insertBefore(bg, c.children[1]);
+      c.querySelectorAll('text').forEach(t => {const m = t.classList.contains('m'); t.setAttribute('fill', m ? '#6b7280' : '#1f2328'); t.setAttribute('font-size', m ? '11' : '13'); t.setAttribute('font-weight', t.classList.contains('b') ? '700' : '500'); t.setAttribute('font-family', 'Arial, sans-serif')});
+      c.querySelectorAll('.bx').forEach(n => {n.setAttribute('fill', '#f1f3f6'); n.setAttribute('stroke', '#b9c0c9')});
+      c.querySelectorAll('line').forEach(n => n.setAttribute('stroke', '#b9c0c9'));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], {type: 'image/svg+xml'})); a.download = 'fed-deepfake-' + (cur + 1) + '.svg'; a.click()
+    };
+    go(0);
+  </script>
+</body>
+
+</html>
